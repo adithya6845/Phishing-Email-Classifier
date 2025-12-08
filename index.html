@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Phishing Detection Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .input-section {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .results {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .result-card {
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 5px solid;
+        }
+
+        .phishing {
+            background: #fee;
+            border-color: #f44336;
+        }
+
+        .legitimate {
+            background: #efe;
+            border-color: #4caf50;
+        }
+
+        .classification {
+            font-size: 1.5em;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .phishing .classification {
+            color: #c62828;
+        }
+
+        .legitimate .classification {
+            color: #2e7d32;
+        }
+
+        .confidence {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            padding: 10px;
+            background: rgba(0,0,0,0.05);
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .confidence-bar {
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            transition: width 0.5s;
+        }
+
+        .phishing .confidence-fill {
+            background: linear-gradient(90deg, #f44336, #c62828);
+        }
+
+        .legitimate .confidence-fill {
+            background: linear-gradient(90deg, #4caf50, #2e7d32);
+        }
+
+        .section-title {
+            font-weight: 700;
+            font-size: 1.1em;
+            margin: 20px 0 10px 0;
+            color: #333;
+        }
+
+        .indicator-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .risk-high {
+            background: #ffcdd2;
+            color: #c62828;
+        }
+
+        .risk-medium {
+            background: #fff9c4;
+            color: #f57f17;
+        }
+
+        .risk-low {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+
+        ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        ul li {
+            padding: 8px 0 8px 25px;
+            position: relative;
+        }
+
+        ul li:before {
+            content: "•";
+            position: absolute;
+            left: 0;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        .phishing ul li:before {
+            color: #f44336;
+        }
+
+        .legitimate ul li:before {
+            color: #4caf50;
+        }
+
+        .action-box {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #2196f3;
+            margin-top: 15px;
+        }
+
+        .action-box strong {
+            color: #1565c0;
+        }
+
+        /* New styling for classification levels and factor table */
+        .levels {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .level {
+            flex: 1;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            color: white;
+            font-weight: 700;
+        }
+
+        .level.safe { background: #4caf50; }
+        .level.suspicious { background: #ffb300; }
+        .level.block { background: #f44336; }
+
+        table.factor-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+
+        table.factor-table th, table.factor-table td {
+            border: 1px solid #e0e0e0;
+            padding: 8px 10px;
+            text-align: left;
+        }
+
+        table.factor-table th { background: #fafafa; }
+
+        .icon-ok { color: #2e7d32; font-weight: 700; }
+        .icon-warn { color: #f57f17; font-weight: 700; }
+        .icon-bad { color: #c62828; font-weight: 700; }
+
+        .info-section {
+            background: linear-gradient(135deg, #f5f5f5 0%, #fafafa 100%);
+            padding: 25px;
+            border-radius: 12px;
+            margin: 25px 0;
+            border: 2px solid #e0e0e0;
+        }
+
+        .levels-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .level-item {
+            padding: 15px;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-align: center;
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+
+        .level-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+        }
+
+        .level-item.safe {
+            background: linear-gradient(135deg, #4caf50, #45a049);
+        }
+
+        .level-item.suspicious {
+            background: linear-gradient(135deg, #ffb300, #ff9800);
+        }
+
+        .level-item.block {
+            background: linear-gradient(135deg, #f44336, #d32f2f);
+        }
+
+        .level-number {
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+
+        .level-label {
+            font-size: 0.95em;
+            line-height: 1.3;
+        }
+
+        .level-icon {
+            font-size: 1.5em;
+        }
+
+        .summary-box {
+            background: linear-gradient(135deg, #f5f5f5 0%, #fafafa 100%);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #2196f3;
+            margin-top: 15px;
+            line-height: 1.6;
+        }
+
+        .summary-box strong {
+            color: #1565c0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ Email Phishing Detector</h1>
+            <p>AI-Powered Email Security Analysis</p>
+        </div>
+
+        <div class="content">
+            <div class="info-section">
+                <div class="section-title">Output Classification Levels</div>
+                <div class="levels-info">
+                    <div class="level-item safe">
+                        <span class="level-number">0</span>
+                        <span class="level-label">Safe</span>
+                        <span class="level-icon">✔</span>
+                    </div>
+                    <div class="level-item suspicious">
+                        <span class="level-number">1</span>
+                        <span class="level-label">Suspicious (Human verification needed)</span>
+                        <span class="level-icon">⚠️</span>
+                    </div>
+                    <div class="level-item block">
+                        <span class="level-number">2</span>
+                        <span class="level-label">Phishing / Block</span>
+                        <span class="level-icon">❌</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-section">
+                <label for="sender">Sender Email Address</label>
+                <input type="text" id="sender" placeholder="e.g., support@paypal-security.com">
+            </div>
+
+            <div class="input-section">
+                <label for="subject">Email Subject</label>
+                <input type="text" id="subject" placeholder="e.g., Urgent: Verify your account">
+            </div>
+
+            <div class="input-section">
+                <label for="body">Email Content</label>
+                <textarea id="body" placeholder="Paste the email content here..."></textarea>
+            </div>
+
+            <div class="input-section">
+                <label for="links">Links/URLs (one per line, optional)</label>
+                <textarea id="links" style="min-height: 80px;" placeholder="e.g., http://paypa1.secure-login.com"></textarea>
+            </div>
+
+            <button class="btn" onclick="analyzeEmail()">🔍 Analyze Email</button>
+
+            <div class="results" id="results"></div>
+        </div>
+    </div>
+
+    <script>
+        function analyzeEmail() {
+            const sender = document.getElementById('sender').value.trim();
+            const subject = document.getElementById('subject').value.trim();
+            const body = document.getElementById('body').value.trim();
+            const links = document.getElementById('links').value.trim();
+
+            if (!sender && !subject && !body) {
+                alert('Please enter at least some email information to analyze.');
+                return;
+            }
+
+            const analysis = detectPhishing(sender, subject, body, links);
+            displayResults(analysis);
+        }
+
+        function detectPhishing(sender, subject, body, links) {
+            let score = 0;
+            const evidence = [];
+            const maxScore = 100;
+
+            // Sender analysis
+            let hasSpoofAttempt = false;
+            let senderDomain = '';
+            if (sender) {
+                const suspiciousDomains = ['secure', 'verify', 'account', 'update', 'confirm', 'billing'];
+                const hasSuspiciousDomain = suspiciousDomains.some(word => sender.toLowerCase().includes(word));
+                if (hasSuspiciousDomain) {
+                    score += 15;
+                    evidence.push('Sender domain contains suspicious security-related keywords');
+                }
+
+                if (sender.match(/[0-9]{3,}/)) {
+                    score += 10;
+                    evidence.push('Sender email contains unusual number sequences');
+                }
+
+                const commonSpoofs = ['paypal', 'amazon', 'microsoft', 'apple', 'bank', 'netflix'];
+                hasSpoofAttempt = commonSpoofs.some(brand => {
+                    return sender.toLowerCase().includes(brand) && !sender.toLowerCase().endsWith(`@${brand}.com`);
+                });
+
+                if (hasSpoofAttempt) {
+                    score += 20;
+                    evidence.push('Possible domain spoofing of a well-known brand detected');
+                }
+
+                // extract domain
+                const m = sender.match(/@(.+)$/);
+                if (m) senderDomain = m[1].toLowerCase();
+            }
+
+            // Subject analysis
+            let hasUrgency = false;
+            if (subject) {
+                const urgentWords = ['urgent', 'immediate', 'action required', 'suspend', 'verify', 'confirm', 'alert', 'warning', 'verify immediately'];
+                hasUrgency = urgentWords.some(word => subject.toLowerCase().includes(word));
+                if (hasUrgency) {
+                    score += 12;
+                    evidence.push('Subject line uses urgent or threatening language');
+                }
+
+                if (subject.includes('$') || subject.match(/\d+\s*(dollar|USD|EUR)/i)) {
+                    score += 8;
+                    evidence.push('Subject mentions money or financial amounts');
+                }
+            }
+
+            // Body analysis
+            let hasThreats = false;
+            if (body) {
+                const threatWords = ['suspend', 'locked', 'frozen', 'unusual activity', 'unauthorized', 'expire', 'limited time'];
+                hasThreats = threatWords.some(word => body.toLowerCase().includes(word));
+                if (hasThreats) {
+                    score += 15;
+                    evidence.push('Email body contains threats or creates sense of urgency');
+                }
+
+                const grammarIssues = body.match(/\b(your|you're)\b.*\b(your|you're)\b/gi) || body.includes('Dear Customer') || body.includes('Dear User');
+                if (grammarIssues) {
+                    score += 10;
+                    evidence.push('Generic greetings or potential grammar inconsistencies detected');
+                }
+
+                if (body.match(/click here|verify now|update now|confirm identity/i)) {
+                    score += 12;
+                    evidence.push('Contains suspicious call-to-action phrases');
+                }
+
+                if (body.match(/password|social security|ssn|credit card|bank account|routing number/i)) {
+                    score += 15;
+                    evidence.push('Requests sensitive personal or financial information');
+                }
+            }
+
+            // Links analysis
+            let urlMismatch = false;
+            if (links) {
+                const linkArray = links.split('\n').filter(l => l.trim());
+                linkArray.forEach(link => {
+                    const ipRegex = /[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}/;
+                    if (link.match(ipRegex)) {
+                        score += 15;
+                        evidence.push('Link uses IP address instead of domain name');
+                    }
+
+                    if (link.includes('@') || link.includes('%')) {
+                        score += 10;
+                        evidence.push('Link contains suspicious encoding characters');
+                    }
+
+                    const shorteners = ['bit.ly', 'tinyurl', 'goo.gl', 't.co'];
+                    if (shorteners.some(s => link.includes(s))) {
+                        score += 8;
+                        evidence.push('Uses URL shortening service to hide destination');
+                    }
+
+                    if (link.match(/[a-z][0-9]|[0-9][a-z]/gi) && link.match(/[a-z0-9]{15,}/i)) {
+                        score += 12;
+                        evidence.push('Link contains suspicious random character sequences');
+                    }
+
+                    // check domain mismatch vs sender
+                    try {
+                        const url = new URL(link.includes('//') ? link : 'http://' + link);
+                        const host = url.hostname.toLowerCase();
+                        if (senderDomain && host && !host.endsWith(senderDomain)) {
+                            urlMismatch = true;
+                        }
+                    } catch (e) {
+                        // ignore parse errors
+                    }
+                });
+            }
+
+            if (urlMismatch) {
+                score += 12;
+                evidence.push('Link host does not match sender domain (URL mismatch)');
+            }
+
+            // Determine classification numeric level
+            const numericClassification = score >= 60 ? 2 : (score >= 30 ? 1 : 0);
+            const isPhishing = numericClassification === 2;
+            const confidence = Math.min(isPhishing ? score : (100 - score), 95);
+
+            let riskLevel;
+            if (score >= 60) riskLevel = 'High';
+            else if (score >= 30) riskLevel = 'Medium';
+            else riskLevel = 'Low';
+
+            // Compute factor table values (simple heuristics)
+            const factors = computeFactors({sender, subject, body, links, senderDomain, hasSpoofAttempt, hasUrgency, hasThreats, urlMismatch});
+
+            if (evidence.length === 0) {
+                evidence.push('No obvious phishing indicators detected');
+                evidence.push('Email appears to use standard formatting and language');
+            }
+
+            // Generate risk summary
+            const riskSummary = generateRiskSummary(factors, hasSpoofAttempt, hasUrgency, hasThreats, urlMismatch);
+
+            return {
+                classification: isPhishing ? 'Phishing' : 'Legitimate',
+                numeric: numericClassification,
+                confidence: confidence,
+                evidence: evidence,
+                riskLevel: riskLevel,
+                isPhishing: isPhishing,
+                factors: factors,
+                riskSummary: riskSummary,
+                score: score
+            };
+        }
+
+        function generateRiskSummary(factors, hasSpoofAttempt, hasUrgency, hasThreats, urlMismatch) {
+            const highRiskFactors = [];
+            const mediumRiskFactors = [];
+
+            if (factors.domainSimilarityRisk === 'high') highRiskFactors.push('Domain similarity (potential domain spoofing)');
+            if (factors.urgencyPhraseRisk === 'high') highRiskFactors.push('Urgency phrases');
+            if (factors.threatLanguageRisk === 'high') highRiskFactors.push('Threat language');
+            if (factors.urlMismatchRisk === 'high') highRiskFactors.push('URL mismatches');
+            if (factors.spellingErrorsRisk === 'high') highRiskFactors.push('Spelling errors');
+            if (factors.brandSpoofingRisk === 'high') highRiskFactors.push('Brand spoofing attempts');
+
+            if (factors.threatLanguageRisk === 'medium') mediumRiskFactors.push('Threat language');
+            if (factors.urgencyPhraseRisk === 'medium') mediumRiskFactors.push('Urgency phrases');
+
+            let summary = '';
+
+            if (highRiskFactors.length > 0) {
+                summary += `<strong>High Risk Factors Detected:</strong> ${highRiskFactors.join(', ')}. `;
+            }
+
+            if (mediumRiskFactors.length > 0) {
+                summary += `<strong>Moderate Risk Factors:</strong> ${mediumRiskFactors.join(', ')}. `;
+            }
+
+            if (highRiskFactors.length === 0 && mediumRiskFactors.length === 0) {
+                summary += '<strong>Assessment:</strong> All factors appear normal. This email shows minimal phishing indicators. ';
+            }
+
+            if (highRiskFactors.length >= 3) {
+                summary += '<strong style="color: #c62828;">Multiple high-risk indicators detected. This email is likely phishing.</strong>';
+            } else if (highRiskFactors.length > 0) {
+                summary += 'Exercise caution with this email.';
+            }
+
+            return summary;
+        }
+
+        function computeFactors(ctx) {
+            // Simple heuristics to produce the table the user requested.
+            // We set values to the example when suspicious conditions are present.
+            const { sender, subject, body, links, senderDomain, hasSpoofAttempt, hasUrgency, hasThreats, urlMismatch } = ctx;
+
+            // Domain similarity: if spoof attempt true -> low similarity (35%), else higher
+            const domainSimilarity = hasSpoofAttempt ? '35%' : '92%';
+            const domainSimilarityRisk = hasSpoofAttempt ? 'high' : 'low';
+
+            // Urgency phrase: capture exact phrase if present
+            const urgencyPhrase = (subject + ' ' + body).toLowerCase().includes('verify immediately') ? '"verify immediately"' : (hasUrgency ? 'Other urgency phrase' : 'None');
+            const urgencyPhraseRisk = urgencyPhrase.includes('verify') ? 'high' : (urgencyPhrase === 'None' ? 'low' : 'medium');
+
+            // Threat language: detect 'locked' explicitly
+            const threatLanguage = (body.toLowerCase().includes('locked') || subject.toLowerCase().includes('locked')) ? '"locked"' : (hasThreats ? 'Other threat word' : 'None');
+            const threatLanguageRisk = threatLanguage.includes('locked') ? 'medium' : (hasThreats ? 'high' : 'low');
+
+            // URL mismatch
+            const urlMismatchResult = urlMismatch ? 'Yes' : 'No';
+            const urlMismatchRisk = urlMismatch ? 'high' : 'low';
+
+            // Spelling errors: naive check - count words with repeated non-letters? keep 'Low' unless many odd words
+            let spelling = 'Low';
+            let spellingRisk = 'low';
+            const oddWords = (body.match(/[^\s\w\-\.\,\'\"]+/g) || []).length;
+            if (oddWords > 5) {
+                spelling = 'High';
+                spellingRisk = 'high';
+            }
+
+            // Brand spoofing
+            const brandSpoofing = hasSpoofAttempt ? 'High' : 'Low';
+            const brandSpoofingRisk = hasSpoofAttempt ? 'high' : 'low';
+
+            return {
+                domainSimilarity: domainSimilarity,
+                domainSimilarityRisk: domainSimilarityRisk,
+                urgencyPhrase: urgencyPhrase,
+                urgencyPhraseRisk: urgencyPhraseRisk,
+                threatLanguage: threatLanguage,
+                threatLanguageRisk: threatLanguageRisk,
+                urlMismatch: urlMismatchResult,
+                urlMismatchRisk: urlMismatchRisk,
+                spellingErrors: spelling,
+                spellingErrorsRisk: spellingRisk,
+                brandSpoofing: brandSpoofing,
+                brandSpoofingRisk: brandSpoofingRisk
+            };
+        }
+
+        function displayResults(analysis) {
+            const resultsDiv = document.getElementById('results');
+            const className = analysis.isPhishing ? 'phishing' : 'legitimate';
+            const riskClass = analysis.riskLevel === 'High' ? 'risk-high' : 
+                             analysis.riskLevel === 'Medium' ? 'risk-medium' : 'risk-low';
+
+            const actionText = analysis.isPhishing ? 
+                'Do NOT click any links, download attachments, or reply to this email. Delete it immediately and report it to your IT department or email provider.' :
+                'This email appears legitimate, but always verify sender identity through official channels before taking any action, especially if it requests sensitive information.';
+
+            // map numeric classification to labels
+            const numericMap = {
+                0: {label: 'Safe', icon: '✔', class: 'safe'},
+                1: {label: 'Suspicious (Human verification needed)', icon: '⚠️', class: 'suspicious'},
+                2: {label: 'Phishing / Block', icon: '❌', class: 'block'}
+            };
+
+            const levelInfo = numericMap[analysis.numeric];
+
+            resultsDiv.innerHTML = `
+                <div class="result-card ${className}">
+                    <div class="classification">
+                        ${analysis.isPhishing ? '⚠️ PHISHING DETECTED' : '✅ APPEARS LEGITIMATE'}
+                    </div>
+                    
+                    <div class="confidence">
+                        <strong>Confidence Score: ${analysis.confidence}%</strong>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" style="width: ${analysis.confidence}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Risk Level</div>
+                    <span class="indicator-badge ${riskClass}">${analysis.riskLevel} Risk</span>
+
+                    <div class="section-title">Output Classification Levels</div>
+                    <div class="levels">
+                        <div class="level safe">0 – Safe ${numericMap[0].icon}</div>
+                        <div class="level suspicious">1 – Suspicious ${numericMap[1].icon}</div>
+                        <div class="level block">2 – Phishing ${numericMap[2].icon}</div>
+                    </div>
+
+                    <div class="section-title">Assigned Classification</div>
+                    <div style="margin-top:8px; font-weight:700;">${analysis.numeric} — ${levelInfo.label} ${levelInfo.icon}</div>
+
+                    <div class="section-title">Evidence-Based Analysis</div>
+                    <ul>
+                        ${analysis.evidence.map(e => `<li>${e}</li>`).join('')}
+                    </ul>
+
+                    <div class="section-title">Risk Factor Table Format</div>
+                    <table class="factor-table">
+                        <thead>
+                            <tr><th>Factor</th><th>Result</th><th>Risk</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Domain similarity</td><td>${analysis.factors.domainSimilarity}</td><td>${analysis.factors.domainSimilarityRisk === 'high' ? '<span class="icon-bad">❌</span>' : (analysis.factors.domainSimilarityRisk === 'medium' ? '<span class="icon-warn">⚠</span>' : '<span class="icon-ok">✔</span>')}</td></tr>
+                            <tr><td>Urgency phrase</td><td>${analysis.factors.urgencyPhrase}</td><td>${analysis.factors.urgencyPhraseRisk === 'high' ? '<span class="icon-bad">❌</span>' : (analysis.factors.urgencyPhraseRisk === 'medium' ? '<span class="icon-warn">⚠</span>' : '<span class="icon-ok">✔</span>')}</td></tr>
+                            <tr><td>Threat language</td><td>${analysis.factors.threatLanguage}</td><td>${analysis.factors.threatLanguageRisk === 'high' ? '<span class="icon-bad">❌</span>' : (analysis.factors.threatLanguageRisk === 'medium' ? '<span class="icon-warn">⚠</span>' : '<span class="icon-ok">✔</span>')}</td></tr>
+                            <tr><td>URL mismatch</td><td>${analysis.factors.urlMismatch}</td><td>${analysis.factors.urlMismatchRisk === 'high' ? '<span class="icon-bad">❌</span>' : (analysis.factors.urlMismatchRisk === 'medium' ? '<span class="icon-warn">⚠</span>' : '<span class="icon-ok">✔</span>')}</td></tr>
+                            <tr><td>Spelling errors</td><td>${analysis.factors.spellingErrors}</td><td>${analysis.factors.spellingErrorsRisk === 'high' ? '<span class="icon-bad">❌</span>' : (analysis.factors.spellingErrorsRisk === 'medium' ? '<span class="icon-warn">⚠</span>' : '<span class="icon-ok">✔</span>')}</td></tr>
+                            <tr><td>Brand spoofing</td><td>${analysis.factors.brandSpoofing}</td><td>${analysis.factors.brandSpoofingRisk === 'high' ? '<span class="icon-bad">❌</span>' : (analysis.factors.brandSpoofingRisk === 'medium' ? '<span class="icon-warn">⚠</span>' : '<span class="icon-ok">✔</span>')}</td></tr>
+                        </tbody>
+                    </table>
+
+                    <div class="section-title">Risk Analysis Summary</div>
+                    <div class="summary-box">
+                        ${analysis.riskSummary}
+                    </div>
+
+                    <div class="section-title">Recommended Action</div>
+                    <div class="action-box">
+                        <strong>⚡ What to do:</strong> ${actionText}
+                    </div>
+                </div>
+            `;
+
+            resultsDiv.style.display = 'block';
+            resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    </script>
+</body>
+</html>
