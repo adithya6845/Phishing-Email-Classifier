@@ -1,0 +1,11 @@
+flowchart LR
+    A[Email: subject + body] --> B[Structured features<br/>links, urgency, credentials, formatting]
+    A --> C[Word TF-IDF 1-2 grams]
+    A --> D[Char TF-IDF 3-5 grams]
+    B --> E[StandardScaler]
+    E --> F[hstack]
+    C --> F
+    D --> F
+    F --> G[Logistic Regression]
+    G --> H{Phishing probability}
+    G --> I[Top contributing signals]
